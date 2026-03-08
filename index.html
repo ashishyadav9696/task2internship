@@ -1,0 +1,916 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Task 2 — Back-End Concepts & Form Handling</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Syne:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #111118;
+    --card: #16161f;
+    --border: #2a2a3a;
+    --accent: #00e5a0;
+    --accent2: #7b61ff;
+    --accent3: #ff6b6b;
+    --warn: #ffd166;
+    --text: #e8e8f0;
+    --muted: #7070a0;
+    --code-bg: #0d0d15;
+    --green: #00e5a0;
+    --red: #ff6b6b;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Grid background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,229,160,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,229,160,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 0 24px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* ── Header ── */
+  header {
+    padding: 48px 0 32px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 48px;
+  }
+
+  .badge {
+    display: inline-block;
+    background: rgba(0,229,160,0.1);
+    border: 1px solid rgba(0,229,160,0.3);
+    color: var(--accent);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    padding: 4px 12px;
+    border-radius: 2px;
+    margin-bottom: 16px;
+  }
+
+  h1 {
+    font-size: clamp(28px, 5vw, 48px);
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: -1px;
+  }
+
+  h1 span { color: var(--accent); }
+
+  .subtitle {
+    color: var(--muted);
+    font-size: 15px;
+    margin-top: 12px;
+    font-weight: 400;
+    max-width: 600px;
+    line-height: 1.6;
+  }
+
+  /* ── Section titles ── */
+  .section-title {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 24px;
+    font-size: 13px;
+    font-family: 'IBM Plex Mono', monospace;
+    color: var(--accent);
+    text-transform: uppercase;
+    letter-spacing: 2px;
+  }
+
+  .section-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* ── Concept Cards ── */
+  .concepts-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 16px;
+    margin-bottom: 48px;
+  }
+
+  .concept-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 24px;
+    transition: border-color 0.2s, transform 0.2s;
+    cursor: default;
+    opacity: 0;
+    animation: fadeUp 0.5s forwards;
+  }
+
+  .concept-card:hover {
+    border-color: var(--accent);
+    transform: translateY(-3px);
+  }
+
+  .concept-card:nth-child(1) { animation-delay: 0.1s; }
+  .concept-card:nth-child(2) { animation-delay: 0.2s; }
+  .concept-card:nth-child(3) { animation-delay: 0.3s; }
+
+  .concept-icon {
+    font-size: 28px;
+    margin-bottom: 12px;
+  }
+
+  .concept-card h3 {
+    font-size: 16px;
+    font-weight: 700;
+    margin-bottom: 8px;
+    color: var(--text);
+  }
+
+  .concept-card p {
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.6;
+    font-weight: 400;
+  }
+
+  /* ── Client-Server Diagram ── */
+  .diagram-section {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 32px;
+    margin-bottom: 48px;
+    opacity: 0;
+    animation: fadeUp 0.5s 0.4s forwards;
+  }
+
+  .diagram {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0;
+    flex-wrap: wrap;
+    margin-top: 24px;
+    position: relative;
+  }
+
+  .diagram-box {
+    background: var(--code-bg);
+    border: 1.5px solid var(--border);
+    border-radius: 8px;
+    padding: 20px 28px;
+    text-align: center;
+    min-width: 130px;
+    transition: border-color 0.3s;
+  }
+
+  .diagram-box.active-client { border-color: var(--accent2); }
+  .diagram-box.active-server { border-color: var(--accent); }
+
+  .diagram-box .icon { font-size: 32px; margin-bottom: 8px; }
+  .diagram-box .label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    color: var(--muted);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  .diagram-arrow {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 0 16px;
+    min-width: 120px;
+  }
+
+  .arrow-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  .arrow-line {
+    width: 100%;
+    height: 2px;
+    background: var(--border);
+    position: relative;
+    overflow: visible;
+  }
+
+  .arrow-line::after {
+    content: '';
+    position: absolute;
+    right: -1px;
+    top: -4px;
+    width: 0;
+    height: 0;
+    border-left: 8px solid var(--border);
+    border-top: 5px solid transparent;
+    border-bottom: 5px solid transparent;
+  }
+
+  .arrow-animate {
+    height: 3px;
+    width: 0%;
+    background: var(--accent);
+    border-radius: 2px;
+    transition: width 0.5s ease;
+    position: absolute;
+    top: -0.5px;
+  }
+
+  .arrow-animate.going { width: 100%; }
+  .arrow-animate.returning { background: var(--accent2); }
+
+  /* ── Flow Steps ── */
+  .flow-steps {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    margin-top: 28px;
+  }
+
+  .flow-step {
+    display: flex;
+    gap: 16px;
+    align-items: flex-start;
+    padding: 16px 0;
+    border-bottom: 1px solid var(--border);
+    opacity: 0.4;
+    transition: opacity 0.3s;
+  }
+
+  .flow-step.highlight { opacity: 1; }
+  .flow-step:last-child { border-bottom: none; }
+
+  .step-num {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    flex-shrink: 0;
+    color: var(--muted);
+    transition: background 0.3s, border-color 0.3s, color 0.3s;
+  }
+
+  .flow-step.highlight .step-num {
+    background: rgba(0,229,160,0.15);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .step-text { font-size: 13px; color: var(--muted); line-height: 1.5; font-weight: 400; }
+  .step-text strong { color: var(--text); font-weight: 700; }
+
+  .simulate-btn {
+    margin-top: 20px;
+    background: rgba(0,229,160,0.1);
+    border: 1px solid rgba(0,229,160,0.4);
+    color: var(--accent);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 1px;
+    padding: 10px 24px;
+    border-radius: 4px;
+    cursor: pointer;
+    text-transform: uppercase;
+    transition: background 0.2s;
+  }
+
+  .simulate-btn:hover { background: rgba(0,229,160,0.2); }
+
+  /* ── Form Section ── */
+  .form-wrapper {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    margin-bottom: 48px;
+    opacity: 0;
+    animation: fadeUp 0.5s 0.5s forwards;
+  }
+
+  @media (max-width: 700px) { .form-wrapper { grid-template-columns: 1fr; } }
+
+  .form-panel, .console-panel {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+
+  .panel-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 16px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  .dot { width: 8px; height: 8px; border-radius: 50%; }
+  .dot-red { background: var(--red); }
+  .dot-yellow { background: var(--warn); }
+  .dot-green { background: var(--green); }
+
+  .panel-body { padding: 20px; }
+
+  /* Form styles */
+  .field { margin-bottom: 18px; }
+
+  label {
+    display: block;
+    font-size: 12px;
+    font-family: 'IBM Plex Mono', monospace;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 6px;
+  }
+
+  label .required { color: var(--accent3); }
+
+  input, select, textarea {
+    width: 100%;
+    background: var(--code-bg);
+    border: 1.5px solid var(--border);
+    border-radius: 4px;
+    color: var(--text);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 13px;
+    padding: 10px 12px;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    appearance: none;
+  }
+
+  input:focus, select:focus, textarea:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(0,229,160,0.08);
+  }
+
+  input.error { border-color: var(--red); }
+  input.success { border-color: var(--green); }
+
+  textarea { resize: vertical; min-height: 80px; }
+
+  .error-msg {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--red);
+    margin-top: 4px;
+    display: none;
+  }
+
+  .error-msg.visible { display: block; }
+
+  .submit-btn {
+    width: 100%;
+    background: var(--accent);
+    color: #000;
+    border: none;
+    border-radius: 4px;
+    font-family: 'Syne', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    padding: 12px;
+    cursor: pointer;
+    letter-spacing: 0.5px;
+    transition: opacity 0.2s, transform 0.1s;
+    margin-top: 8px;
+  }
+
+  .submit-btn:hover { opacity: 0.9; }
+  .submit-btn:active { transform: scale(0.98); }
+
+  /* Console */
+  .console-body {
+    padding: 16px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    line-height: 1.8;
+    min-height: 320px;
+    max-height: 480px;
+    overflow-y: auto;
+  }
+
+  .log-line { display: flex; gap: 10px; align-items: flex-start; }
+  .log-time { color: var(--muted); flex-shrink: 0; }
+  .log-info { color: var(--accent2); }
+  .log-success { color: var(--accent); }
+  .log-error { color: var(--red); }
+  .log-warn { color: var(--warn); }
+  .log-data { color: #c0c0e0; }
+
+  /* ── Validation Rules ── */
+  .rules-section {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 28px;
+    margin-bottom: 48px;
+    opacity: 0;
+    animation: fadeUp 0.5s 0.6s forwards;
+  }
+
+  .rules-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 12px;
+    margin-top: 20px;
+  }
+
+  .rule-item {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 14px;
+  }
+
+  .rule-item .rule-name {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    color: var(--accent);
+    margin-bottom: 4px;
+  }
+
+  .rule-item .rule-desc {
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.5;
+    font-weight: 400;
+  }
+
+  /* ── GET vs POST ── */
+  .compare-section {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 48px;
+    opacity: 0;
+    animation: fadeUp 0.5s 0.7s forwards;
+  }
+
+  @media (max-width: 600px) { .compare-section { grid-template-columns: 1fr; } }
+
+  .compare-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+
+  .compare-header {
+    padding: 14px 20px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 1px;
+  }
+
+  .compare-card.get .compare-header { background: rgba(123,97,255,0.15); color: var(--accent2); border-bottom: 1px solid rgba(123,97,255,0.2); }
+  .compare-card.post .compare-header { background: rgba(0,229,160,0.1); color: var(--accent); border-bottom: 1px solid rgba(0,229,160,0.15); }
+
+  .compare-body { padding: 16px 20px; }
+
+  .compare-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 12px;
+  }
+
+  .compare-row:last-child { border-bottom: none; }
+  .compare-row .key { color: var(--muted); font-family: 'IBM Plex Mono', monospace; }
+  .compare-row .val { color: var(--text); font-weight: 600; text-align: right; }
+
+  /* ── Summary ── */
+  .summary-section {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 28px;
+    margin-bottom: 64px;
+    opacity: 0;
+    animation: fadeUp 0.5s 0.8s forwards;
+  }
+
+  .skills-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 16px;
+  }
+
+  .skill-pill {
+    background: rgba(0,229,160,0.08);
+    border: 1px solid rgba(0,229,160,0.2);
+    color: var(--accent);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    padding: 6px 14px;
+    border-radius: 100px;
+  }
+
+  /* Animations */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--code-bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- Header -->
+  <header>
+    <div class="badge">Task 2 · Web Development</div>
+    <h1>Back-End Concepts<br>&amp; <span>Form Handling</span></h1>
+    <p class="subtitle">How front-end components interact with back-end systems through form handling, client-side validation, and the request–response cycle.</p>
+  </header>
+
+  <!-- Key Concepts -->
+  <div class="section-title">01 · Core Concepts</div>
+  <div class="concepts-grid">
+    <div class="concept-card">
+      <div class="concept-icon">🌐</div>
+      <h3>Client–Server Model</h3>
+      <p>The browser (client) sends HTTP requests to a server. The server processes them and returns responses — HTML, JSON, or other data.</p>
+    </div>
+    <div class="concept-card">
+      <div class="concept-icon">📋</div>
+      <h3>Form Handling</h3>
+      <p>HTML forms collect user input and submit it to a server via GET or POST. JavaScript can intercept submissions for validation before sending.</p>
+    </div>
+    <div class="concept-card">
+      <div class="concept-icon">✅</div>
+      <h3>Client-Side Validation</h3>
+      <p>JavaScript checks form data in the browser before sending it to the server, providing instant feedback and reducing unnecessary requests.</p>
+    </div>
+  </div>
+
+  <!-- Client-Server Diagram -->
+  <div class="section-title">02 · Request–Response Cycle</div>
+  <div class="diagram-section">
+    <p style="font-size:13px; color:var(--muted); margin-bottom: 20px;">Simulate how a form submission travels from the browser to a server and back.</p>
+
+    <div class="diagram">
+      <div class="diagram-box" id="clientBox">
+        <div class="icon">💻</div>
+        <div class="label">Browser<br>(Client)</div>
+      </div>
+      <div class="diagram-arrow">
+        <div class="arrow-label" id="req-label">HTTP Request</div>
+        <div class="arrow-line">
+          <div class="arrow-animate" id="requestArrow"></div>
+        </div>
+        <div class="arrow-label" id="res-label" style="opacity:0; transition:opacity 0.3s;">HTTP Response</div>
+        <div class="arrow-line" style="transform:scaleX(-1); margin-top:6px;">
+          <div class="arrow-animate returning" id="responseArrow"></div>
+        </div>
+      </div>
+      <div class="diagram-box" id="serverBox">
+        <div class="icon">🖥️</div>
+        <div class="label">Web<br>Server</div>
+      </div>
+    </div>
+
+    <button class="simulate-btn" onclick="simulateCycle()" id="simBtn">▶ Simulate Request</button>
+
+    <div class="flow-steps">
+      <div class="flow-step" id="step1">
+        <div class="step-num">1</div>
+        <div class="step-text"><strong>User submits form</strong> — browser serialises input fields into form data</div>
+      </div>
+      <div class="flow-step" id="step2">
+        <div class="step-num">2</div>
+        <div class="step-text"><strong>JavaScript validates</strong> — checks required fields, formats, and constraints client-side</div>
+      </div>
+      <div class="flow-step" id="step3">
+        <div class="step-num">3</div>
+        <div class="step-text"><strong>HTTP Request sent</strong> — browser sends GET or POST request to the server endpoint</div>
+      </div>
+      <div class="flow-step" id="step4">
+        <div class="step-num">4</div>
+        <div class="step-text"><strong>Server processes</strong> — validates again, queries database, executes business logic</div>
+      </div>
+      <div class="flow-step" id="step5">
+        <div class="step-num">5</div>
+        <div class="step-text"><strong>Response returned</strong> — server sends back HTML, JSON, or a redirect to the browser</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- GET vs POST -->
+  <div class="section-title">03 · GET vs POST</div>
+  <div class="compare-section">
+    <div class="compare-card get">
+      <div class="compare-header">GET</div>
+      <div class="compare-body">
+        <div class="compare-row"><span class="key">Data location</span><span class="val">URL query string</span></div>
+        <div class="compare-row"><span class="key">Visibility</span><span class="val">Visible in URL</span></div>
+        <div class="compare-row"><span class="key">Bookmarkable</span><span class="val">Yes</span></div>
+        <div class="compare-row"><span class="key">Cached</span><span class="val">Yes</span></div>
+        <div class="compare-row"><span class="key">Use case</span><span class="val">Search, filters</span></div>
+        <div class="compare-row"><span class="key">Size limit</span><span class="val">~2000 chars</span></div>
+      </div>
+    </div>
+    <div class="compare-card post">
+      <div class="compare-header">POST</div>
+      <div class="compare-body">
+        <div class="compare-row"><span class="key">Data location</span><span class="val">Request body</span></div>
+        <div class="compare-row"><span class="key">Visibility</span><span class="val">Hidden from URL</span></div>
+        <div class="compare-row"><span class="key">Bookmarkable</span><span class="val">No</span></div>
+        <div class="compare-row"><span class="key">Cached</span><span class="val">No</span></div>
+        <div class="compare-row"><span class="key">Use case</span><span class="val">Login, signup</span></div>
+        <div class="compare-row"><span class="key">Size limit</span><span class="val">Unlimited</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Interactive Form -->
+  <div class="section-title">04 · Interactive Form with Validation</div>
+  <div class="form-wrapper">
+    <div class="form-panel">
+      <div class="panel-header">
+        <div class="dot dot-red"></div>
+        <div class="dot dot-yellow"></div>
+        <div class="dot dot-green"></div>
+        registration-form.html
+      </div>
+      <div class="panel-body">
+        <div class="field">
+          <label>Full Name <span class="required">*</span></label>
+          <input type="text" id="fname" placeholder="e.g. Ada Lovelace" oninput="liveValidate('fname')">
+          <div class="error-msg" id="fname-err">Name must be at least 3 characters</div>
+        </div>
+        <div class="field">
+          <label>Email Address <span class="required">*</span></label>
+          <input type="text" id="email" placeholder="e.g. ada@example.com" oninput="liveValidate('email')">
+          <div class="error-msg" id="email-err">Please enter a valid email address</div>
+        </div>
+        <div class="field">
+          <label>Password <span class="required">*</span></label>
+          <input type="password" id="pass" placeholder="Min. 8 chars, 1 number" oninput="liveValidate('pass')">
+          <div class="error-msg" id="pass-err">Min 8 characters with at least one number</div>
+        </div>
+        <div class="field">
+          <label>Role</label>
+          <select id="role" onchange="logToConsole('info', `Role selected: ${this.value}`)">
+            <option value="">Select a role…</option>
+            <option>Student</option>
+            <option>Developer</option>
+            <option>Designer</option>
+            <option>Other</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Message</label>
+          <textarea id="msg" placeholder="Optional message…" rows="3"></textarea>
+        </div>
+        <button class="submit-btn" onclick="handleSubmit()">Submit Registration →</button>
+      </div>
+    </div>
+
+    <div class="console-panel">
+      <div class="panel-header">
+        <div class="dot dot-red"></div>
+        <div class="dot dot-yellow"></div>
+        <div class="dot dot-green"></div>
+        developer-console.js
+      </div>
+      <div class="console-body" id="consoleOutput">
+        <div class="log-line"><span class="log-time">00:00:00</span><span class="log-info">// Console ready. Fill in the form →</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Validation Rules Reference -->
+  <div class="section-title">05 · Validation Rules Applied</div>
+  <div class="rules-section">
+    <div class="rules-grid">
+      <div class="rule-item">
+        <div class="rule-name">required</div>
+        <div class="rule-desc">Field must not be empty before submission is allowed</div>
+      </div>
+      <div class="rule-item">
+        <div class="rule-name">minLength</div>
+        <div class="rule-desc">Value must meet a minimum character count</div>
+      </div>
+      <div class="rule-item">
+        <div class="rule-name">pattern / regex</div>
+        <div class="rule-desc">Value must match a regular expression (e.g. email format)</div>
+      </div>
+      <div class="rule-item">
+        <div class="rule-name">type checking</div>
+        <div class="rule-desc">Ensures numbers, emails, or URLs are in the correct format</div>
+      </div>
+      <div class="rule-item">
+        <div class="rule-name">real-time</div>
+        <div class="rule-desc">oninput / onblur events trigger validation as the user types</div>
+      </div>
+      <div class="rule-item">
+        <div class="rule-name">server-side</div>
+        <div class="rule-desc">Always re-validate on the server — client-side can be bypassed</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Summary -->
+  <div class="section-title">06 · Skills Practised</div>
+  <div class="summary-section">
+    <p style="font-size:13px; color:var(--muted); line-height:1.8;">This task covered how front-end interfaces communicate with back-end systems, the importance of validation at both layers, and the fundamental HTTP patterns behind every web form.</p>
+    <div class="skills-list">
+      <div class="skill-pill">JavaScript Basics</div>
+      <div class="skill-pill">Form Validation</div>
+      <div class="skill-pill">Client–Server Concepts</div>
+      <div class="skill-pill">HTTP Methods</div>
+      <div class="skill-pill">DOM Manipulation</div>
+      <div class="skill-pill">Regex Patterns</div>
+      <div class="skill-pill">Event Handling</div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  /* ── Console Logger ── */
+  let consoleEl = null;
+  let startTime = Date.now();
+
+  function getTimestamp() {
+    const s = Math.floor((Date.now() - startTime) / 1000);
+    const hh = String(Math.floor(s / 3600)).padStart(2,'0');
+    const mm = String(Math.floor((s % 3600) / 60)).padStart(2,'0');
+    const ss = String(s % 60).padStart(2,'0');
+    return `${hh}:${mm}:${ss}`;
+  }
+
+  function logToConsole(type, msg) {
+    if (!consoleEl) consoleEl = document.getElementById('consoleOutput');
+    const line = document.createElement('div');
+    line.className = 'log-line';
+    const classMap = { info: 'log-info', success: 'log-success', error: 'log-error', warn: 'log-warn', data: 'log-data' };
+    line.innerHTML = `<span class="log-time">${getTimestamp()}</span><span class="${classMap[type] || 'log-info'}">${msg}</span>`;
+    consoleEl.appendChild(line);
+    consoleEl.scrollTop = consoleEl.scrollHeight;
+  }
+
+  /* ── Validators ── */
+  const validators = {
+    fname: v => v.trim().length >= 3,
+    email: v => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim()),
+    pass: v => v.length >= 8 && /\d/.test(v),
+  };
+
+  function liveValidate(id) {
+    const el = document.getElementById(id);
+    const errEl = document.getElementById(id + '-err');
+    const val = el.value;
+    if (!val) {
+      el.className = '';
+      errEl.className = 'error-msg';
+      return null;
+    }
+    const ok = validators[id](val);
+    el.className = ok ? 'success' : 'error';
+    errEl.className = ok ? 'error-msg' : 'error-msg visible';
+    logToConsole(ok ? 'success' : 'warn', `validate("${id}") → ${ok ? '✓ valid' : '✗ invalid'}`);
+    return ok;
+  }
+
+  function handleSubmit() {
+    logToConsole('info', '── Form submit triggered ──');
+    let allValid = true;
+    ['fname', 'email', 'pass'].forEach(id => {
+      const el = document.getElementById(id);
+      if (!el.value) {
+        el.className = 'error';
+        document.getElementById(id + '-err').className = 'error-msg visible';
+        logToConsole('error', `Field "${id}" is required`);
+        allValid = false;
+      } else if (!validators[id](el.value)) {
+        allValid = false;
+      }
+    });
+
+    if (!allValid) {
+      logToConsole('error', 'Validation failed — request NOT sent');
+      return;
+    }
+
+    const payload = {
+      name: document.getElementById('fname').value.trim(),
+      email: document.getElementById('email').value.trim(),
+      role: document.getElementById('role').value || 'Not specified',
+    };
+
+    logToConsole('success', 'All fields valid ✓');
+    logToConsole('info', 'POST /api/register HTTP/1.1');
+    logToConsole('data', `Content-Type: application/json`);
+    logToConsole('data', `Body: ${JSON.stringify(payload)}`);
+
+    setTimeout(() => {
+      logToConsole('info', '← 200 OK — Server response received');
+      logToConsole('data', `{ "status": "success", "userId": "usr_${Math.random().toString(36).slice(2,8)}" }`);
+      logToConsole('success', 'Registration complete! 🎉');
+    }, 800);
+  }
+
+  /* ── Cycle Simulation ── */
+  let simRunning = false;
+
+  async function simulateCycle() {
+    if (simRunning) return;
+    simRunning = true;
+    const btn = document.getElementById('simBtn');
+    btn.disabled = true;
+    btn.textContent = '⏳ Simulating…';
+
+    const steps = ['step1','step2','step3','step4','step5'];
+    const reqArrow = document.getElementById('requestArrow');
+    const resArrow = document.getElementById('responseArrow');
+    const resLabel = document.getElementById('res-label');
+    const clientBox = document.getElementById('clientBox');
+    const serverBox = document.getElementById('serverBox');
+
+    // Reset
+    steps.forEach(s => document.getElementById(s).classList.remove('highlight'));
+    reqArrow.classList.remove('going');
+    resArrow.classList.remove('going');
+    resLabel.style.opacity = '0';
+
+    const delay = ms => new Promise(r => setTimeout(r, ms));
+
+    document.getElementById('step1').classList.add('highlight');
+    await delay(600);
+    document.getElementById('step2').classList.add('highlight');
+    await delay(600);
+    document.getElementById('step3').classList.add('highlight');
+    clientBox.classList.add('active-client');
+    reqArrow.classList.add('going');
+    await delay(700);
+    document.getElementById('step4').classList.add('highlight');
+    serverBox.classList.add('active-server');
+    await delay(800);
+    document.getElementById('step5').classList.add('highlight');
+    resLabel.style.opacity = '1';
+    resArrow.classList.add('going');
+    await delay(700);
+    clientBox.classList.remove('active-client');
+    serverBox.classList.remove('active-server');
+
+    btn.disabled = false;
+    btn.textContent = '▶ Simulate Again';
+    simRunning = false;
+  }
+</script>
+</body>
+</html>
